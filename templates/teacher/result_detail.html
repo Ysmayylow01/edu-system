@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Netije - {{ result.student_name }}{% endblock %}
+{% block page_title %}{{ icon('eye', 18) }} {{ result.student_name }} — Jogaplary{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('teacher.quiz_results', quiz_id=quiz.id) }}" class="btn btn-secondary">{{ icon('arrow-left', 14) }} Yza</a>
+{% endblock %}
+{% block extra_head %}
+<style>
+.open-answer-box{background:#fefce8;border:1.5px solid #fde68a;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.6;margin-bottom:12px;color:var(--text);white-space:pre-wrap}
+.open-answer-box.empty{color:var(--text3);font-style:italic}
+.grade-row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.grade-input{width:90px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;font-weight:700;text-align:center}
+.grade-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.feedback-input{flex:1;min-width:200px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit}
+.feedback-input:focus{outline:none;border-color:#f59e0b}
+.graded-badge{display:inline-flex;align-items:center;gap:4px;background:var(--success-soft);color:var(--success);border:1px solid #86efac;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700}
+.pending-badge{display:inline-flex;align-items:center;gap:4px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:700}
+.open-badge{display:inline-flex;align-items:center;gap:4px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;margin-left:6px}
+</style>
+{% endblock %}
+{% block content %}
+
+{% set has_open = quiz.questions | selectattr('question_type', 'equalto', 'open') | list | length > 0 %}
+
+<div class="stats-grid" style="margin-bottom:20px">
+    <div class="stat-card">
+        <div class="stat-icon {% if result.percentage >= 70 %}green{% elif result.percentage >= 50 %}orange{% else %}blue{% endif %}">{{ icon('target', 20) }}</div>
+        <div class="stat-value">{{ result.score }}/{{ result.total_points }}</div>
+        <div class="stat-label">Bal</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon {% if result.percentage >= 70 %}green{% elif result.percentage >= 50 %}orange{% else %}blue{% endif %}">{{ icon('percent', 20) }}</div>
+        <div class="stat-value">{{ result.percentage }}%</div>
+        <div class="stat-label">Göterim</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon blue">{{ icon('clock', 20) }}</div>
+        <div class="stat-value">{{ result.time_taken // 60 if result.time_taken else '—' }}</div>
+        <div class="stat-label">Minut</div>
+    </div>
+    {% if has_open %}
+    <div class="stat-card">
+        <div class="stat-icon {% if result.is_graded %}green{% else %}orange{% endif %}">{{ icon('check-circle', 20) }}</div>
+        <div class="stat-value">{% if result.is_graded %}✓{% else %}?{% endif %}</div>
+        <div class="stat-label">Bahalandyrma</div>
+    </div>
+    {% endif %}
+</div>
+
+{% if has_open %}
+<form method="POST" action="{{ url_for('teacher.grade_open_answers', quiz_id=quiz.id, result_id=result.id) }}">
+{% endif %}
+
+<div class="card">
+    {% for q in quiz.questions %}
+    {% set q_str = q.id | string %}
+    {% set student_ans = answers.get(q_str, {}) %}
+
+    {% if q.question_type == 'open' %}
+    {% set eff_pts = student_ans.get('effective_points', q.points) %}
+    <!-- Open question -->
+    <div style="padding:18px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:10px">
+            <div style="font-weight:600;font-size:14px;flex:1;line-height:1.5">
+                {{ loop.index }}. {{ q.text }}
+                <span class="open-badge">{{ icon('message-square', 10) }} Açyk sorag</span>
+            </div>
+            {% set tg = student_ans.get('teacher_grade') %}
+            {% if tg is not none %}
+            <span class="graded-badge">{{ icon('check', 11) }} {{ tg }}/{{ eff_pts }} bal</span>
+            {% else %}
+            <span class="pending-badge">{{ icon('clock', 11) }} Bahalandyrylmady</span>
+            {% endif %}
+        </div>
+
+        <!-- Student answer -->
+        {% set ta = student_ans.get('text_answer', '') %}
+        {% if ta %}
+        <div class="open-answer-box">{{ ta }}</div>
+        {% else %}
+        <div class="open-answer-box empty">Talyp jogap bermedi</div>
+        {% endif %}
+
+        <!-- Feedback from teacher (read-only if already graded) -->
+        {% set fb = student_ans.get('teacher_feedback', '') %}
+        {% if fb %}
+        <div style="font-size:12px;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:5px">
+            {{ icon('message-circle', 12) }} Mugallymyň pikirleri: <em style="color:var(--text2)">{{ fb }}</em>
+        </div>
+        {% endif %}
+
+        <!-- Grade inputs -->
+        <div class="grade-row">
+            <label style="font-size:12px;font-weight:700;color:var(--text2)">Bal (max {{ eff_pts }}):</label>
+            <input type="number" name="grade_{{ q.id }}" class="grade-input"
+                min="0" max="{{ eff_pts }}"
+                value="{{ tg if tg is not none else '' }}"
+                placeholder="0-{{ eff_pts }}">
+            <input type="text" name="feedback_{{ q.id }}" class="feedback-input"
+                value="{{ fb }}"
+                placeholder="Pikiriňizi ýazyň (hökmany däl)...">
+        </div>
+    </div>
+
+    {% else %}
+    <!-- MCQ question -->
+    {% set selected_orig = student_ans.get('original', '') if student_ans is mapping else student_ans %}
+    {% if selected_orig is string %}
+        {% set orig_upper = selected_orig.upper() %}
+    {% else %}
+        {% set orig_upper = '' %}
+    {% endif %}
+    {% set is_correct = orig_upper == q.correct_answer.upper() %}
+    <div style="padding:16px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+            <div style="font-weight:600;font-size:14px;flex:1;line-height:1.5">{{ loop.index }}. {{ q.text }}</div>
+            <span class="badge {% if is_correct %}badge-success{% else %}badge-danger{% endif %}" style="margin-left:12px;flex-shrink:0">
+                {% if is_correct %}{{ icon('check', 11) }} Dogry{% else %}{{ icon('x', 11) }} Nädogry{% endif %}
+            </span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            {% for opt_key, opt_text in [('A', q.option_a), ('B', q.option_b), ('C', q.option_c), ('D', q.option_d)] %}
+            <div style="padding:7px 12px;border-radius:8px;font-size:13px;display:flex;align-items:center;gap:7px;
+                {% if opt_key == q.correct_answer %}background:var(--success-soft);border:1px solid #86efac;font-weight:600;color:var(--success)
+                {% elif opt_key == orig_upper and not is_correct %}background:var(--danger-soft);border:1px solid #fca5a5;color:var(--danger)
+                {% else %}background:var(--surface2);border:1px solid var(--border){% endif %}">
+                {% if opt_key == q.correct_answer %}{{ icon('check', 13) }}
+                {% elif opt_key == orig_upper and not is_correct %}{{ icon('x', 13) }}
+                {% endif %}
+                <span><strong>{{ opt_key }})</strong> {{ opt_text }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% if not is_correct and orig_upper %}
+        <div style="margin-top:8px;font-size:12px;color:var(--text3);display:flex;align-items:center;gap:4px">
+            {{ icon('info', 12) }} Talyp <strong style="color:var(--danger)">{{ orig_upper }}</strong> saýlady, dogrysy <strong style="color:var(--success)">{{ q.correct_answer }}</strong>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+{% if has_open %}
+<div style="margin-top:16px;display:flex;gap:10px;align-items:center">
+    <button type="submit" class="btn btn-primary">{{ icon('save', 14) }} Bahalary ýadda sakla</button>
+    {% if not result.is_graded %}
+    <span style="font-size:12px;color:var(--text3)">{{ icon('info', 12) }} Açyk soraglar entek bahalandyrylmady</span>
+    {% endif %}
+</div>
+</form>
+{% endif %}
+{% endblock %}

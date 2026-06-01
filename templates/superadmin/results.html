@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Netijeler{% endblock %}
+{% block page_title %}{{ icon('bar-chart', 18) }} Ähli Netijeler{% endblock %}
+{% block content %}
+<div class="card">
+    {% if results %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Talyp</th><th>Quiz</th><th>Mugallym</th><th>Bal</th><th>Göterim</th><th>Wagt</th></tr>
+            </thead>
+            <tbody>
+                {% for r in results %}
+                <tr>
+                    <td class="mono" style="color:var(--text3)">{{ loop.index }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="width:28px;height:28px;border-radius:50%;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text3)">{{ icon('user', 14) }}</div>
+                            <div>
+                                <strong>{{ r.student_name }}</strong>
+                                {% if r.student_id_num %}<div class="mono" style="color:var(--text3);font-size:11px">{{ r.student_id_num }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ r.quiz.title }}</td>
+                    <td>{{ r.quiz.teacher.full_name }}</td>
+                    <td class="mono">{{ r.score }}/{{ r.total_points }}</td>
+                    <td>
+                        <span class="badge {% if r.percentage >= 70 %}badge-success{% elif r.percentage >= 50 %}badge-warning{% else %}badge-danger{% endif %}">
+                            {{ icon('percent', 10) }} {{ r.percentage }}%
+                        </span>
+                    </td>
+                    <td style="color:var(--text3);font-size:12px">{{ r.submitted_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('bar-chart', 24) }}</div>
+        <div class="empty-title">Netije ýok</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}SuperAdmin Dashboard{% endblock %}
+{% block page_title %}{{ icon('shield', 18) }} SuperAdmin Panel{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('superadmin.all_quizzes') }}" class="btn btn-secondary">{{ icon('clipboard-list', 14) }} Quizler</a>
+<a href="{{ url_for('superadmin.all_results') }}" class="btn btn-secondary">{{ icon('bar-chart', 14) }} Netijeler</a>
+<a href="{{ url_for('superadmin.create_teacher') }}" class="btn btn-primary">{{ icon('user-plus', 14) }} Mugallym döret</a>
+{% endblock %}
+{% block extra_head %}
+<style>
+.big-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.big-stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;text-align:center}
+.big-stat-val{font-size:28px;font-weight:800;line-height:1;margin-bottom:4px}
+.big-stat-lbl{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.big-stat-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.big-stat.accent .big-stat-val{color:var(--accent)}
+.big-stat.green .big-stat-val{color:var(--success)}
+.big-stat.orange .big-stat-val{color:var(--warning)}
+.big-stat.purple .big-stat-val{color:#7c3aed}
+.big-stat.danger .big-stat-val{color:var(--danger)}
+
+.section-title{font-size:12px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+
+.teacher-row{display:grid;grid-template-columns:1fr 80px 80px 80px 90px 80px;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.teacher-row:last-child{border-bottom:none}
+.teacher-row-head{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;background:var(--surface2);border-radius:8px 8px 0 0}
+.col-num{text-align:center;font-size:14px;font-weight:700}
+.col-avg-bar{height:6px;border-radius:3px;background:var(--accent);min-width:4px;transition:width .3s}
+
+.progress-mini{height:5px;background:var(--border);border-radius:3px;overflow:hidden;width:50px}
+.progress-mini-fill{height:100%;border-radius:3px}
+
+.activity-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.activity-row:last-child{border-bottom:none}
+.activity-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-pass{background:var(--success)}
+.dot-mid{background:var(--warning)}
+.dot-fail{background:var(--danger)}
+.dot-pending{background:#a78bfa}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- ── Uly statistika ────────────────────────────────────────────────────────── -->
+<div class="section-title">{{ icon('activity', 13) }} Umumy statistika</div>
+<div class="big-stats">
+    <div class="big-stat accent">
+        <div class="big-stat-val">{{ stats.teachers }}</div>
+        <div class="big-stat-lbl">Mugallymlar</div>
+        <div class="big-stat-sub">{{ stats.active_teachers }} işjeň</div>
+    </div>
+    <div class="big-stat green">
+        <div class="big-stat-val">{{ stats.quizzes }}</div>
+        <div class="big-stat-lbl">Quizler</div>
+        <div class="big-stat-sub">{{ stats.active_quizzes }} işjeň</div>
+    </div>
+    <div class="big-stat" style="color:var(--text)">
+        <div class="big-stat-val">{{ stats.topics }}</div>
+        <div class="big-stat-lbl">Temalar</div>
+    </div>
+    <div class="big-stat purple">
+        <div class="big-stat-val">{{ stats.questions }}</div>
+        <div class="big-stat-lbl">Soraglar</div>
+        <div class="big-stat-sub">{{ stats.mcq_questions }} MCQ / {{ stats.open_questions }} açyk</div>
+    </div>
+    <div class="big-stat orange">
+        <div class="big-stat-val">{{ stats.results }}</div>
+        <div class="big-stat-lbl">Jogaplar</div>
+        <div class="big-stat-sub">{{ stats.ungraded }} garaşýar</div>
+    </div>
+    <div class="big-stat green">
+        <div class="big-stat-val">{{ stats.avg_score }}%</div>
+        <div class="big-stat-lbl">Ort. bal</div>
+        <div class="big-stat-sub">{{ stats.pass_rate }}% geçdi</div>
+    </div>
+    <div class="big-stat" style="color:var(--text)">
+        <div class="big-stat-val">{{ stats.links }}</div>
+        <div class="big-stat-lbl">Linkler</div>
+    </div>
+    {% if stats.ungraded %}
+    <div class="big-stat danger">
+        <div class="big-stat-val">{{ stats.ungraded }}</div>
+        <div class="big-stat-lbl">Bahalandyrylmadyk</div>
+        <div class="big-stat-sub">açyk soraglar</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ── Mugallym detal statistikasy ─────────────────────────────────────────── -->
+<div class="card" style="margin-bottom:18px">
+    <div class="card-header">
+        <div class="card-title">{{ icon('users', 16) }} Mugallym statistikasy</div>
+        <a href="{{ url_for('superadmin.create_teacher') }}" class="btn btn-sm btn-primary">{{ icon('plus', 13) }} Täze</a>
+    </div>
+    {% if teacher_stats %}
+    <div>
+        <!-- Header -->
+        <div class="teacher-row teacher-row-head">
+            <span>Mugallym</span>
+            <span style="text-align:center">Quizler</span>
+            <span style="text-align:center">Netijeler</span>
+            <span style="text-align:center">Ort. bal</span>
+            <span style="text-align:center">Garaşýar</span>
+            <span style="text-align:center">Hereketler</span>
+        </div>
+        {% for ts in teacher_stats %}
+        {% set t = ts.teacher %}
+        <div class="teacher-row">
+            <!-- Name -->
+            <div style="display:flex;align-items:center;gap:9px;min-width:0">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">{{ t.full_name[0] }}</div>
+                <div style="min-width:0">
+                    <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.full_name }}</div>
+                    <div style="font-size:11px;color:var(--text3)">{{ t.username }} · {{ ts.topic_count }} tema</div>
+                    {% if not t.is_active %}<span class="badge badge-danger" style="font-size:9px;margin-top:2px">Petiklenen</span>{% endif %}
+                </div>
+            </div>
+            <!-- Quiz count -->
+            <div class="col-num" style="color:var(--accent)">{{ ts.quiz_count }}</div>
+            <!-- Result count -->
+            <div class="col-num" style="color:var(--success)">{{ ts.result_count }}</div>
+            <!-- Avg score -->
+            <div style="text-align:center">
+                {% if ts.avg_score is not none %}
+                <div style="font-size:13px;font-weight:700;{% if ts.avg_score >= 70 %}color:var(--success){% elif ts.avg_score >= 50 %}color:var(--warning){% else %}color:var(--danger){% endif %}">
+                    {{ ts.avg_score }}%
+                </div>
+                <div class="progress-mini" style="margin:3px auto 0">
+                    <div class="progress-mini-fill {% if ts.avg_score >= 70 %}success{% elif ts.avg_score >= 50 %}warning{% else %}danger{% endif %}" style="width:{{ ts.avg_score }}%"></div>
+                </div>
+                {% else %}
+                <span style="color:var(--text3);font-size:12px">—</span>
+                {% endif %}
+            </div>
+            <!-- Ungraded -->
+            <div class="col-num">
+                {% if ts.ungraded %}
+                <span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700">{{ ts.ungraded }}</span>
+                {% else %}
+                <span style="color:var(--text3);font-size:12px">—</span>
+                {% endif %}
+            </div>
+            <!-- Actions -->
+            <div style="display:flex;gap:5px;justify-content:center">
+                <form method="POST" action="{{ url_for('superadmin.toggle_teacher', teacher_id=t.id) }}" style="display:inline">
+                    <button type="submit" class="btn btn-sm {% if t.is_active %}btn-warning{% else %}btn-success{% endif %}" title="{% if t.is_active %}Petikle{% else %}Aç{% endif %}">
+                        {% if t.is_active %}{{ icon('lock', 11) }}{% else %}{{ icon('unlock', 11) }}{% endif %}
+                    </button>
+                </form>
+                <form method="POST" action="{{ url_for('superadmin.delete_teacher', teacher_id=t.id) }}"
+                    onsubmit="return confirmDelete('{{ t.full_name }} mugallymy pozmagy tassyklaýarsyňyzmy?')">
+                    <button type="submit" class="btn btn-sm btn-danger" title="Poz">{{ icon('trash', 11) }}</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('users', 24) }}</div>
+        <div class="empty-title">Mugallym ýok</div>
+        <div class="empty-text"><a href="{{ url_for('superadmin.create_teacher') }}">Täze mugallym döret</a></div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ── Soňky işjeňlik ───────────────────────────────────────────────────────── -->
+{% if recent_results %}
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">{{ icon('activity', 16) }} Soňky jogaplar</div>
+        <a href="{{ url_for('superadmin.all_results') }}" class="btn btn-sm btn-secondary">{{ icon('list', 12) }} Hemmesi</a>
+    </div>
+    <div style="padding:4px 0">
+        {% for r in recent_results %}
+        {% set dot = 'dot-pass' if r.percentage >= 70 else ('dot-mid' if r.percentage >= 50 else ('dot-pending' if not r.is_graded else 'dot-fail')) %}
+        <div class="activity-row">
+            <div class="activity-dot {{ dot }}"></div>
+            <div style="flex:1;min-width:0">
+                <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.student_name }}</div>
+                <div style="font-size:11px;color:var(--text3)">{{ r.quiz.title }}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:13px;font-weight:700;{% if r.percentage >= 70 %}color:var(--success){% elif r.percentage >= 50 %}color:var(--warning){% else %}color:var(--danger){% endif %}">
+                    {% if not r.is_graded %}<span style="color:#7c3aed">?%</span>{% else %}{{ r.percentage }}%{% endif %}
+                </div>
+                <div style="font-size:10px;color:var(--text3)">{{ r.submitted_at.strftime('%d.%m %H:%M') }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

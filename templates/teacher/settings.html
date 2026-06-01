@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Sazlamalar{% endblock %}
+{% block page_title %}{{ icon('settings', 18) }} Sazlamalar{% endblock %}
+{% block content %}
+<div style="max-width:520px">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">{{ icon('key', 16) }} OpenRouter API Açary</div>
+        </div>
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">{{ icon('key', 12) }} API Key</label>
+                <input type="text" name="api_key" class="form-control mono"
+                    placeholder="sk-or-v1-..." value="{{ config.get('OPENROUTER_API_KEY', '') if config else '' }}">
+                <div style="font-size:12px;color:var(--text3);margin-top:6px;display:flex;align-items:center;gap:4px">
+                    {{ icon('external-link', 12) }}
+                    <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>
+                    sahypasyndan alyp bilersiňiz. Model: <span class="mono">deepseek/deepseek-chat</span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ icon('check', 14) }} Ýatda sakla</button>
+        </form>
+        <hr class="divider">
+        <div style="font-size:13px;color:var(--text2)">
+            <div style="display:flex;align-items:flex-start;gap:8px">
+                {{ icon('info', 15) }}
+                <div>
+                    <strong>Bellik:</strong> Doly goraglylyk üçin <span class="mono">.env</span> faýlyna goşuň:
+                    <pre style="background:var(--surface2);border:1px solid var(--border);padding:10px 12px;border-radius:8px;margin-top:8px;font-size:12px;font-family:'JetBrains Mono',monospace;overflow-x:auto">OPENROUTER_API_KEY=sk-or-v1-...</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

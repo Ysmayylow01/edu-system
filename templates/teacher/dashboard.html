@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Mugallym Panel{% endblock %}
+{% block page_title %}{{ icon('home', 18) }} Baş sahypa{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('teacher.create_topic') }}" class="btn btn-secondary">{{ icon('books', 14) }} Tema döret</a>
+<a href="{{ url_for('teacher.create_quiz') }}" class="btn btn-primary">{{ icon('plus', 14) }} Quiz döret</a>
+{% endblock %}
+{% block extra_head %}
+<style>
+/* Quiz action buttons */
+.quiz-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.quiz-actions .btn { white-space:nowrap; }
+
+/* Quiz row card */
+.quiz-row-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:16px 18px;
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    transition:box-shadow .15s;
+}
+.quiz-row-card:hover { box-shadow:var(--shadow-md); }
+.quiz-row-card.inactive { opacity:.65; background:var(--surface2); }
+
+.quiz-info { flex:1; min-width:0; }
+.quiz-title-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px; }
+.quiz-name { font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:280px; }
+.quiz-meta-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.quiz-meta-item { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--text3); }
+
+.status-toggle {
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 10px; border-radius:100px; font-size:11px; font-weight:700;
+    cursor:pointer; border:none; font-family:inherit; transition:all .15s;
+}
+.status-toggle.active { background:var(--success-soft); color:var(--success); }
+.status-toggle.inactive { background:var(--danger-soft); color:var(--danger); }
+
+.divider-line { height:1px; background:var(--border); margin:10px 0 14px; }
+
+/* Ungraded alert */
+.warn-banner {
+    display:flex; align-items:center; gap:10px;
+    background:#fef3c7; border:1px solid #fcd34d; border-radius:10px;
+    padding:11px 16px; margin-bottom:16px; font-size:13px;
+}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">{{ icon('books', 20) }}</div>
+        <div class="stat-value">{{ stats.topics }}</div>
+        <div class="stat-label">Temalar</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange">{{ icon('clipboard-list', 20) }}</div>
+        <div class="stat-value">{{ stats.quizzes }}</div>
+        <div class="stat-label">Quizler</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">{{ icon('target', 20) }}</div>
+        <div class="stat-value">{{ stats.results }}</div>
+        <div class="stat-label">Jogaplar</div>
+    </div>
+    {% if stats.ungraded %}
+    <div class="stat-card" style="border-color:#fcd34d; background:#fefce8;">
+        <div class="stat-icon orange">{{ icon('clock', 20) }}</div>
+        <div class="stat-value" style="color:var(--warning)">{{ stats.ungraded }}</div>
+        <div class="stat-label">Garaşylýar</div>
+    </div>
+    {% endif %}
+</div>
+
+{% if stats.ungraded %}
+<div class="warn-banner">
+    {{ icon('alert-triangle', 16) }}
+    <span><strong>{{ stats.ungraded }}</strong> talybyň açyk jogaby bahalandyrylmagyna garaşýar.</span>
+</div>
+{% endif %}
+
+<!-- Temalar -->
+<div class="card" style="margin-bottom:18px">
+    <div class="card-header">
+        <div class="card-title">{{ icon('books', 16) }} Temalar</div>
+        <a href="{{ url_for('teacher.create_topic') }}" class="btn btn-sm btn-secondary">{{ icon('plus', 12) }} Täze</a>
+    </div>
+    {% if topics %}
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        {% for t in topics %}
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;">
+            <div style="width:32px;height:32px;border-radius:9px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0">
+                {{ icon('book', 16) }}
+            </div>
+            <div style="flex:1;min-width:0">
+                <div style="font-weight:600;font-size:13.5px;">{{ t.title }}</div>
+                {% if t.description %}<div style="font-size:11px;color:var(--text3);margin-top:1px">{{ t.description[:60] }}</div>{% endif %}
+            </div>
+            <form method="POST" action="{{ url_for('teacher.delete_topic', topic_id=t.id) }}"
+                onsubmit="return confirmDelete('{{ t.title }} temasyny pozmagy tassyklaýarsyňyzmy?')">
+                <button type="submit" class="btn btn-sm btn-danger">{{ icon('trash', 12) }}</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:30px 20px">
+        <div class="empty-icon">{{ icon('books', 22) }}</div>
+        <div class="empty-title">Tema ýok</div>
+        <div class="empty-text"><a href="{{ url_for('teacher.create_topic') }}">Ilki tema döretmeli</a></div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Quizler -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">{{ icon('clipboard-list', 16) }} Quizler</div>
+        <a href="{{ url_for('teacher.create_quiz') }}" class="btn btn-sm btn-primary">{{ icon('plus', 12) }} Täze quiz</a>
+    </div>
+
+    {% if quizzes %}
+    {% for q in quizzes %}
+    {% set mcq_c = q.questions | selectattr('question_type','equalto','mcq') | list | length %}
+    {% set open_c = q.questions | selectattr('question_type','equalto','open') | list | length %}
+    {% set ungraded_q = q.results | selectattr('is_graded','equalto',False) | list | length %}
+
+    <div class="quiz-row-card {% if not q.is_active %}inactive{% endif %}">
+
+        <!-- Status dot + toggle -->
+        <div style="flex-shrink:0">
+            <button class="status-toggle {% if q.is_active %}active{% else %}inactive{% endif %}"
+                onclick="toggleQuiz({{ q.id }}, this)" title="Ýagdaýy üýtget">
+                {% if q.is_active %}
+                    {{ icon('check', 11) }} Işjeň
+                {% else %}
+                    {{ icon('x', 11) }} Ýapyk
+                {% endif %}
+            </button>
+        </div>
+
+        <!-- Info -->
+        <div class="quiz-info">
+            <div class="quiz-title-row">
+                <span class="quiz-name" title="{{ q.title }}">{{ q.title }}</span>
+                <span class="badge badge-accent" style="font-size:10px">{{ q.topic.title }}</span>
+                {% if ungraded_q %}
+                <span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:100px;padding:2px 8px;font-size:10px;font-weight:700">
+                    {{ icon('clock', 9) }} {{ ungraded_q }} garaşýar
+                </span>
+                {% endif %}
+            </div>
+            <div class="quiz-meta-row">
+                <span class="quiz-meta-item">{{ icon('list', 11) }} {{ q.questions|length }} sorag</span>
+                {% if mcq_c %}<span class="quiz-meta-item" style="color:var(--accent)">{{ icon('check-square', 11) }} {{ mcq_c }} MCQ</span>{% endif %}
+                {% if open_c %}<span class="quiz-meta-item" style="color:#92400e">{{ icon('message-square', 11) }} {{ open_c }} açyk</span>{% endif %}
+                <span class="quiz-meta-item">{{ icon('bar-chart', 11) }} {{ q.results|length }} netije</span>
+                <span class="quiz-meta-item">{{ icon('clock', 11) }} {{ q.time_limit }} min</span>
+            </div>
+        </div>
+
+        <!-- Actions — always visible, no dropdown -->
+        <div class="quiz-actions">
+            <a href="{{ url_for('teacher.add_questions', quiz_id=q.id) }}"
+               class="btn btn-sm btn-secondary" title="Soraglary üýtget">
+                {{ icon('edit', 13) }} Soraglar
+            </a>
+            <a href="{{ url_for('teacher.edit_quiz', quiz_id=q.id) }}"
+               class="btn btn-sm btn-secondary" title="Quiz sazlamalary">
+                {{ icon('settings', 13) }} Sazla
+            </a>
+            <a href="{{ url_for('teacher.manage_links', quiz_id=q.id) }}"
+               class="btn btn-sm btn-secondary" title="Linkleri dolandyr">
+                {{ icon('link', 13) }} Linkler
+            </a>
+            <a href="{{ url_for('teacher.quiz_results', quiz_id=q.id) }}"
+               class="btn btn-sm btn-secondary" title="Netijeler">
+                {{ icon('bar-chart', 13) }}{% if ungraded_q %} <span style="color:var(--warning)">{{ ungraded_q }}</span>{% endif %}
+            </a>
+            <form method="POST" action="{{ url_for('teacher.delete_quiz', quiz_id=q.id) }}"
+                onsubmit="return confirmDelete('{{ q.title }} quizini pozmagy tassyklaýarsyňyzmy?')">
+                <button type="submit" class="btn btn-sm btn-danger" title="Poz">{{ icon('trash', 13) }}</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('clipboard', 22) }}</div>
+        <div class="empty-title">Quiz ýok</div>
+        <div class="empty-text"><a href="{{ url_for('teacher.create_quiz') }}">Täze quiz döret</a></div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleQuiz(quizId, btn) {
+    fetch(`/teacher/quizzes/${quizId}/toggle`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.active) {
+                btn.className = 'status-toggle active';
+                btn.innerHTML = '<svg class="svg-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Işjeň';
+                btn.closest('.quiz-row-card').classList.remove('inactive');
+            } else {
+                btn.className = 'status-toggle inactive';
+                btn.innerHTML = '<svg class="svg-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Ýapyk';
+                btn.closest('.quiz-row-card').classList.add('inactive');
+            }
+        });
+}
+</script>
+{% endblock %}

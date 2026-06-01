@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Quiz Döret{% endblock %}
+{% block page_title %}{{ icon('edit', 18) }} Täze Quiz{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('teacher.dashboard') }}" class="btn btn-secondary">{{ icon('arrow-left', 14) }} Yza</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:560px;">
+    {% if not topics %}
+    <div class="alert alert-error">{{ icon('alert-triangle', 15) }} Ilki tema döretmeli! <a href="{{ url_for('teacher.create_topic') }}">Tema döret →</a></div>
+    {% else %}
+    <div class="card">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">{{ icon('clipboard', 12) }} Quiz ady *</label>
+                <input type="text" name="title" class="form-control" placeholder="Mysal: Python Esaslary Quiz 1" required autofocus>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ icon('books', 12) }} Tema *</label>
+                <select name="topic_id" class="form-control" required>
+                    <option value="">Tema saýlaň...</option>
+                    {% for t in topics %}
+                    <option value="{{ t.id }}">{{ t.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">{{ icon('clock', 12) }} Wagt çägi (minutda)</label>
+                <input type="number" name="time_limit" class="form-control" value="30" min="5" max="180">
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width:100%">
+                {{ icon('check', 16) }} Quiz döret
+            </button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

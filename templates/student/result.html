@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netije | Automate Assignment</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#f4f2ee;--surface:#fff;--border:#e2ddd6;--text:#1a1714;--text2:#6b6560;--text3:#9e9892;--accent:#2563eb;--accent-soft:#dbeafe;--success:#16a34a;--success-soft:#dcfce7;--danger:#dc2626;--danger-soft:#fee2e2;--warning:#d97706;--warning-soft:#fef3c7}
+        *{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+        .result-header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;gap:10px}
+        .result-brand{width:32px;height:32px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0}
+        .result-brand-text{font-size:14px;font-weight:700}
+        .result-brand-sub{font-size:11px;color:var(--text3)}
+        .result-wrap{max-width:620px;margin:0 auto;padding:28px 18px}
+        .hero{text-align:center;margin-bottom:28px}
+        .hero-icon{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+        .hero-icon.pass{background:var(--success-soft);color:var(--success)}
+        .hero-icon.mid{background:var(--warning-soft);color:var(--warning)}
+        .hero-icon.fail{background:var(--danger-soft);color:var(--danger)}
+        .hero-icon.pending{background:#ede9fe;color:#7c3aed}
+        .hero-pct{font-size:42px;font-weight:800;letter-spacing:-2px;margin-bottom:4px}
+        .hero-pct.pass{color:var(--success)}.hero-pct.mid{color:var(--warning)}.hero-pct.fail{color:var(--danger)}.hero-pct.pending{color:#7c3aed}
+        .hero-frac{font-size:14px;color:var(--text3);margin-bottom:10px}
+        .hero-name{font-size:18px;font-weight:700}
+        .hero-quiz{font-size:13px;color:var(--text3);margin-top:2px}
+        .hero-verdict{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:8px 18px;border-radius:100px;font-size:13px;font-weight:600}
+        .hero-verdict.pass{background:var(--success-soft);color:var(--success)}
+        .hero-verdict.mid{background:var(--warning-soft);color:var(--warning)}
+        .hero-verdict.fail{background:var(--danger-soft);color:var(--danger)}
+        .hero-verdict.pending{background:#ede9fe;color:#7c3aed}
+        .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+        .stat-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+        .stat-icon-wrap{display:flex;justify-content:center;margin-bottom:8px;color:var(--text3)}
+        .stat-v{font-size:20px;font-weight:800}
+        .stat-l{font-size:11px;color:var(--text3);margin-top:2px;font-weight:500}
+        .section-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+        .q-review{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+        .q-row{padding:14px 18px;border-bottom:1px solid var(--border)}
+        .q-row:last-child{border-bottom:none}
+        .q-row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+        .q-row-text{font-size:14px;font-weight:600;flex:1;line-height:1.45}
+        .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:600;flex-shrink:0}
+        .badge-success{background:var(--success-soft);color:var(--success)}
+        .badge-danger{background:var(--danger-soft);color:var(--danger)}
+        .badge-pending{background:#ede9fe;color:#7c3aed}
+        .ans-row{display:flex;gap:7px;flex-wrap:wrap}
+        .ans-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:100px;border:1px solid var(--border);font-size:12px}
+        .ans-chip.correct{background:var(--success-soft);border-color:#86efac;color:var(--success);font-weight:600}
+        .ans-chip.wrong{background:var(--danger-soft);border-color:#fca5a5;color:var(--danger)}
+        .open-text-box{background:#fefce8;border:1px solid #fde68a;border-radius:8px;padding:10px 13px;font-size:13px;line-height:1.6;margin:8px 0;white-space:pre-wrap}
+        .feedback-box{background:var(--success-soft);border:1px solid #86efac;border-radius:8px;padding:8px 12px;font-size:12px;margin-top:6px;color:var(--success)}
+        .pending-note{background:#ede9fe;border:1px solid #c4b5fd;border-radius:8px;padding:10px 14px;font-size:12px;color:#7c3aed;margin-top:10px;display:flex;align-items:center;gap:6px}
+    </style>
+</head>
+<body>
+<div class="result-header">
+       <div class="logo-icon">
+                <img src="{{ url_for('static', filename='etut_logo.png') }}" alt="Logo" width="42" height="42">
+            </div>
+    <div>
+        <div class="result-brand-text">Tabşyryklary awtomatlaşdyrmak</div>
+        <div class="result-brand-sub">Netije sahypasy</div>
+    </div>
+</div>
+
+<div class="result-wrap">
+    {% set has_open = quiz.questions | selectattr('question_type', 'equalto', 'open') | list | length > 0 %}
+    {% if has_open and not result.is_graded %}
+        {% set cls = 'pending' %}
+    {% else %}
+        {% set cls = 'pass' if result.percentage >= 70 else ('mid' if result.percentage >= 50 else 'fail') %}
+    {% endif %}
+
+    <div class="hero">
+        <div class="hero-icon {{ cls }}">
+            {% if cls == 'pending' %}
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            {% elif cls == 'pass' %}
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+            {% elif cls == 'mid' %}
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            {% else %}
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            {% endif %}
+        </div>
+        <div class="hero-pct {{ cls }}">{{ result.percentage }}%</div>
+        <div class="hero-frac">{{ result.score }} / {{ result.total_points }} bal</div>
+        <div class="hero-name">{{ result.student_name }}</div>
+        <div class="hero-quiz">{{ quiz.title }}</div>
+        <div class="hero-verdict {{ cls }}">
+            {% if cls == 'pending' %}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Açyk soraglar bahalandyrylmagyna garaşylýar
+            {% elif cls == 'pass' %}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Gutlaýarys! Geçdiňiz!
+            {% elif cls == 'mid' %}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Orta netije — has köp okamaly
+            {% else %}
+            Geçip bilmediňiz — has köp tagalla ediň
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-box">
+            <div class="stat-icon-wrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <div class="stat-v" style="color:var(--success)">{{ result.score }}</div>
+            <div class="stat-l">Toplan bal</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-icon-wrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></div>
+            <div class="stat-v">{{ result.total_points }}</div>
+            <div class="stat-l">Jemi bal</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-icon-wrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="stat-v">{{ (result.time_taken // 60) if result.time_taken else '—' }}</div>
+            <div class="stat-l">Minut</div>
+        </div>
+    </div>
+
+    {% if has_open and not result.is_graded %}
+    <div class="pending-note">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Açyk soraglaryňyz mugallym tarapyndan bahalandyrylandan soň jemi balynyz täzelener.
+    </div>
+    {% endif %}
+
+    <!-- Review -->
+    <div class="section-label" style="margin-top:20px">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg>
+        Jogap seljermesi
+    </div>
+    <div class="q-review">
+        {% for q in questions %}
+        {% set q_str = q.id | string %}
+        {% set student_ans = answers.get(q_str, {}) %}
+        <div class="q-row">
+            <div class="q-row-top">
+                <div class="q-row-text">{{ loop.index }}. {{ q.text }}</div>
+
+                {% if q.question_type == 'open' %}
+                    {% set tg = student_ans.get('teacher_grade') if student_ans is mapping else none %}
+                    {% set eff_pts = student_ans.get('effective_points', q.points) if student_ans is mapping else q.points %}
+                    {% if tg is not none %}
+                    <span class="badge badge-success">{{ tg }}/{{ eff_pts }} bal</span>
+                    {% else %}
+                    <span class="badge badge-pending">Garaşylýar</span>
+                    {% endif %}
+                {% else %}
+                    {% if student_ans is mapping %}
+                        {% set orig = student_ans.get('original', '') %}
+                    {% else %}
+                        {% set orig = student_ans %}
+                    {% endif %}
+                    {% set is_correct = orig | upper == q.correct_answer | upper %}
+                    <span class="badge {% if is_correct %}badge-success{% else %}badge-danger{% endif %}">
+                        {% if is_correct %}✓ Dogry{% else %}✗ Nädogry{% endif %}
+                    </span>
+                {% endif %}
+            </div>
+
+            {% if q.question_type == 'open' %}
+                {% set ta = student_ans.get('text_answer', '') if student_ans is mapping else '' %}
+                {% if ta %}
+                <div class="open-text-box">{{ ta }}</div>
+                {% else %}
+                <div style="font-size:12px;color:var(--text3);font-style:italic">Jogap berilmedi</div>
+                {% endif %}
+                {% set fb = student_ans.get('teacher_feedback', '') if student_ans is mapping else '' %}
+                {% if fb %}
+                <div class="feedback-box">
+                    <strong>Mugallymyň pikirleri:</strong> {{ fb }}
+                </div>
+                {% endif %}
+            {% else %}
+                {% if student_ans is mapping %}
+                    {% set orig = student_ans.get('original', '') %}
+                {% else %}
+                    {% set orig = student_ans %}
+                {% endif %}
+                {% set is_correct = orig | upper == q.correct_answer | upper %}
+                <div class="ans-row">
+                    {% if not is_correct and orig %}
+                    <span class="ans-chip wrong">✗ Siziň: {{ orig | upper }}</span>
+                    {% endif %}
+                    <span class="ans-chip correct">✓ Dogry: {{ q.correct_answer | upper }}</span>
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Ähli Quizler{% endblock %}
+{% block page_title %}{{ icon('clipboard-list', 18) }} Ähli Quizler{% endblock %}
+{% block content %}
+<div class="card">
+    {% if quizzes %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Quiz ady</th><th>Mugallym</th><th>Soraglar</th><th>Netijeler</th><th>Ýagdaýy</th><th>Döredilen</th></tr>
+            </thead>
+            <tbody>
+                {% for q in quizzes %}
+                <tr>
+                    <td class="mono" style="color:var(--text3)">{{ loop.index }}</td>
+                    <td>
+                        <strong>{{ q.title }}</strong>
+                        <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;align-items:center;gap:4px">{{ icon('book', 11) }} {{ q.topic.title }}</div>
+                    </td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:7px;">
+                            <div style="width:26px;height:26px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent)">{{ q.teacher.full_name[0] }}</div>
+                            {{ q.teacher.full_name }}
+                        </div>
+                    </td>
+                    <td><span class="badge badge-accent">{{ icon('list', 11) }} {{ q.questions|length }}</span></td>
+                    <td><span class="badge badge-success">{{ icon('activity', 11) }} {{ q.results|length }}</span></td>
+                    <td>
+                        {% if q.is_active %}<span class="badge badge-success">{{ icon('check', 10) }} Işjeň</span>
+                        {% else %}<span class="badge badge-danger">{{ icon('x', 10) }} Ýapyk</span>{% endif %}
+                    </td>
+                    <td style="color:var(--text3);font-size:12px">{{ q.created_at.strftime('%d.%m.%Y') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('clipboard', 24) }}</div>
+        <div class="empty-title">Quiz ýok</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

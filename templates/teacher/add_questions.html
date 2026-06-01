@@ -1,0 +1,609 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Soraglar - {{ quiz.title }}{% endblock %}
+{% block page_title %}{{ icon('edit', 18) }} {{ quiz.title }}{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('teacher.dashboard') }}" class="btn btn-secondary">{{ icon('arrow-left', 14) }} Yza</a>
+<a href="{{ url_for('teacher.edit_quiz', quiz_id=quiz.id) }}" class="btn btn-secondary">{{ icon('settings', 14) }} Sazlamalar</a>
+<a href="{{ url_for('teacher.manage_links', quiz_id=quiz.id) }}" class="btn btn-secondary">{{ icon('link', 14) }} Linkler</a>
+{% if quiz.questions %}
+<a href="{{ url_for('teacher.quiz_results', quiz_id=quiz.id) }}" class="btn btn-secondary">{{ icon('bar-chart', 14) }} Netijeler</a>
+{% endif %}
+{% endblock %}
+{% block extra_head %}
+<style>
+/* Quiz link box */
+.quiz-link-box{background:var(--accent-soft);border:1.5px solid #93c5fd;border-radius:10px;padding:13px 16px;display:flex;align-items:center;gap:12px;margin-bottom:18px}
+
+/* AI Panel */
+.ai-panel{background:var(--ai-soft);border:1.5px solid #c4b5fd;border-radius:12px;padding:20px;margin-bottom:18px}
+.ai-panel-title{font-size:13px;font-weight:700;color:var(--ai);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.ai-tabs{display:flex;gap:6px;margin-bottom:14px}
+.ai-tab{padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);transition:all .15s}
+.ai-tab.active{background:var(--ai);color:white;border-color:var(--ai)}
+.ai-tab-panel{display:none}
+.ai-tab-panel.active{display:block}
+
+/* File drop */
+.file-drop{border:2px dashed var(--border);border-radius:10px;padding:22px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.file-drop:hover,.file-drop.dragover{border-color:var(--ai);background:var(--ai-soft)}
+.file-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+/* Add question tabs */
+.add-tabs{display:flex;gap:6px;margin-bottom:16px}
+.add-tab{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);transition:all .15s}
+.add-tab.active{background:var(--accent);color:white;border-color:var(--accent)}
+.add-tab-panel{display:none}
+.add-tab-panel.active{display:block}
+
+/* Question filter */
+.q-filter-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.q-filter-btn{padding:5px 14px;border-radius:100px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);transition:all .15s}
+.q-filter-btn.active{background:var(--accent);color:white;border-color:var(--accent)}
+.q-filter-btn.mcq-active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.q-filter-btn.open-active{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.q-count-badge{background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:2px 9px;font-size:11px;font-weight:700;color:var(--text3);margin-left:auto}
+
+/* Question cards */
+.q-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px;transition:box-shadow .15s}
+.q-card:hover{box-shadow:var(--shadow)}
+.q-card.q-open{border-color:#fcd34d;background:#fefce8}
+.q-card-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.q-num{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:4px;flex:1}
+.q-card-actions{display:flex;gap:5px;flex-shrink:0}
+.q-text{font-size:14px;font-weight:600;margin-bottom:10px;line-height:1.5}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.opt{padding:7px 11px;border-radius:8px;font-size:13px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.opt.correct{background:var(--success-soft);border-color:#86efac;color:var(--success);font-weight:600}
+.open-badge{display:inline-flex;align-items:center;gap:4px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:700}
+
+/* Inline edit panel */
+.q-edit-panel{display:none;background:var(--surface);border:1.5px solid var(--accent);border-radius:10px;padding:16px;margin-top:12px}
+.q-edit-panel.open{display:block}
+
+/* Loading overlay */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center}
+.loading-overlay.show{display:flex}
+.loading-box{background:white;border-radius:16px;padding:32px 40px;text-align:center;box-shadow:var(--shadow-md)}
+.spinner{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--ai);border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- Quiz Link -->
+<div class="quiz-link-box">
+    <div style="color:var(--accent)">{{ icon('link', 18) }}</div>
+    <div style="flex:1;min-width:0">
+        <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px">Talyp linki (default)</div>
+        <div class="mono" style="font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="quizLinkText">{{ request.host_url }}quiz/{{ quiz.access_token }}</div>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="copyQuizLink()">{{ icon('copy', 13) }} Kopy</button>
+    <a href="{{ url_for('teacher.manage_links', quiz_id=quiz.id) }}" class="btn btn-secondary btn-sm">{{ icon('link', 13) }} Linkler</a>
+</div>
+
+<!-- AI Panel -->
+<div class="ai-panel">
+    <div class="ai-panel-title">{{ icon('sparkles', 15) }} AI bilen sorag döret</div>
+    <div class="ai-tabs">
+        <div class="ai-tab active" onclick="switchAiTab('topic',this)">{{ icon('type', 13) }} Tema ady</div>
+        <div class="ai-tab" onclick="switchAiTab('file',this)">{{ icon('upload', 13) }} PDF / Word / Tekst</div>
+    </div>
+
+    <!-- Tema ady tab -->
+    <div class="ai-tab-panel active" id="aiTab_topic">
+        <div class="grid-2" style="gap:12px;margin-bottom:14px">
+            <div>
+                <label class="form-label" style="font-size:11px">{{ icon('book', 11) }} Tema ady</label>
+                <input type="text" id="aiTopic" class="form-control" value="{{ quiz.topic.title }}" placeholder="Soraglaryň temasy...">
+            </div>
+            <div>
+                <label class="form-label" style="font-size:11px">{{ icon('list', 11) }} Sorag sany</label>
+                <select id="aiNumQ" class="form-control">
+                    <option value="3">3 sorag</option>
+                    <option value="5" selected>5 sorag</option>
+                    <option value="10">10 sorag</option>
+                    <option value="15">15 sorag</option>
+                    <option value="20">20 sorag</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:11px">{{ icon('target', 11) }} Kynlyk</label>
+                <select id="aiDifficulty" class="form-control">
+                    <option value="easy">Aňsat</option>
+                    <option value="medium" selected>Orta</option>
+                    <option value="hard">Kyn</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:11px">{{ icon('file-text', 11) }} Dili</label>
+                <select id="aiLanguage" class="form-control">
+                    <option value="turkmen">Türkmen</option>
+                    <option value="russian">Rus</option>
+                    <option value="english">Iňlis</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-ai" onclick="generateWithAI()" id="aiBtn">
+            {{ icon('sparkles', 15) }} AI bilen döret
+        </button>
+    </div>
+
+    <!-- Faýl / tekst tab -->
+    <div class="ai-tab-panel" id="aiTab_file">
+        <div class="grid-2" style="gap:12px;margin-bottom:14px">
+            <div>
+                <label class="form-label" style="font-size:11px">{{ icon('list', 11) }} Sorag sany</label>
+                <select id="fileNumQ" class="form-control">
+                    <option value="3">3 sorag</option>
+                    <option value="5" selected>5 sorag</option>
+                    <option value="10">10 sorag</option>
+                    <option value="15">15 sorag</option>
+                    <option value="20">20 sorag</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:11px">{{ icon('target', 11) }} Kynlyk</label>
+                <select id="fileDifficulty" class="form-control">
+                    <option value="easy">Aňsat</option>
+                    <option value="medium" selected>Orta</option>
+                    <option value="hard">Kyn</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:11px">{{ icon('file-text', 11) }} Dili</label>
+                <select id="fileLanguage" class="form-control">
+                    <option value="turkmen">Türkmen</option>
+                    <option value="russian">Rus</option>
+                    <option value="english">Iňlis</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" style="font-size:11px">{{ icon('upload', 11) }} PDF / Word faýl ýükle</label>
+            <div class="file-drop" id="fileDrop">
+                <input type="file" id="contentFile" accept=".pdf,.docx,.txt" onchange="onFileSelected(this)">
+                <div id="fileDropText">
+                    <div style="font-size:26px;margin-bottom:6px">📄</div>
+                    <div style="font-size:13px;font-weight:600;color:var(--text2)">PDF, DOCX ýa-da TXT faýl zyňyň</div>
+                    <div style="font-size:11px;color:var(--text3);margin-top:3px">ýa-da basmak bilen saýlaň</div>
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" style="font-size:11px">{{ icon('align-left', 11) }} Ýa-da tekst göni giriziň</label>
+            <textarea id="contentText" class="form-control" rows="5" placeholder="Derse degişli tekst ýazyň ýa-da goýuň..."></textarea>
+        </div>
+        <button class="btn btn-ai" onclick="generateFromFile()" id="fileAiBtn">
+            {{ icon('sparkles', 15) }} Faýldan sorag döret
+        </button>
+    </div>
+
+    <div id="aiResult" style="margin-top:10px;font-size:13px;display:none;padding:8px 12px;border-radius:8px;background:white;"></div>
+</div>
+
+<!-- El bilen sorag goş -->
+<div class="card" style="margin-bottom:18px">
+    <div class="card-header">
+        <div class="card-title">{{ icon('plus-circle', 16) }} El bilen sorag goş</div>
+    </div>
+    <div style="padding:0 0 14px 0">
+        <div class="add-tabs">
+            <div class="add-tab active" onclick="switchAddTab('mcq',this)">
+                {{ icon('check-square', 13) }} Test soragy (MCQ)
+            </div>
+            <div class="add-tab" onclick="switchAddTab('open',this)">
+                {{ icon('message-square', 13) }} Açyk sorag
+            </div>
+        </div>
+
+        <!-- MCQ form -->
+        <div class="add-tab-panel active" id="addTab_mcq">
+            <form method="POST">
+                <input type="hidden" name="action" value="add_question">
+                <div class="form-group">
+                    <label class="form-label">{{ icon('file-text', 12) }} Sorag teksti *</label>
+                    <textarea name="text" class="form-control" rows="2" placeholder="Soragy ýazyň..." required></textarea>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label" style="color:var(--success)">A) Jogap</label>
+                        <input type="text" name="option_a" class="form-control" placeholder="A warianty" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">B) Jogap</label>
+                        <input type="text" name="option_b" class="form-control" placeholder="B warianty" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">C) Jogap</label>
+                        <input type="text" name="option_c" class="form-control" placeholder="C warianty" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">D) Jogap</label>
+                        <input type="text" name="option_d" class="form-control" placeholder="D warianty" required>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">{{ icon('check-circle', 12) }} Dogry jogap *</label>
+                        <select name="correct_answer" class="form-control" required>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">{{ icon('star', 12) }} Bal</label>
+                        <input type="number" name="points" class="form-control" value="1" min="1" max="10">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">{{ icon('plus', 14) }} Sorag goş</button>
+            </form>
+        </div>
+
+        <!-- Açyk sorag form -->
+        <div class="add-tab-panel" id="addTab_open">
+            <form method="POST">
+                <input type="hidden" name="action" value="add_open_question">
+                <div class="form-group">
+                    <label class="form-label">{{ icon('message-square', 12) }} Açyk sorag teksti *</label>
+                    <textarea name="open_text" class="form-control" rows="3" placeholder="Talyp erkin jogap berer..." required></textarea>
+                </div>
+                <div class="form-group" style="max-width:200px">
+                    <label class="form-label">{{ icon('star', 12) }} Bal</label>
+                    <input type="number" name="open_points" class="form-control" value="5" min="1" max="100">
+                </div>
+                <div style="background:var(--warning-soft);border:1px solid #fcd34d;border-radius:8px;padding:10px 13px;font-size:12px;color:#92400e;margin-bottom:14px;display:flex;align-items:center;gap:7px">
+                    {{ icon('info', 13) }} Açyk soraglar mugallym tarapyndan el bilen bahalandyrylýar.
+                </div>
+                <button type="submit" class="btn btn-primary">{{ icon('plus', 14) }} Açyk sorag goş</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Soraglar sanawy -->
+{% set mcq_list = quiz.questions | selectattr('question_type','equalto','mcq') | list %}
+{% set open_list = quiz.questions | selectattr('question_type','equalto','open') | list %}
+
+<div class="card">
+    <div class="card-header" style="flex-wrap:wrap;gap:10px">
+        <div class="card-title">
+            {{ icon('list', 16) }} Soraglar
+            <span class="badge badge-accent" style="font-size:12px;margin-left:4px">{{ quiz.questions|length }}</span>
+        </div>
+    </div>
+
+    {% if quiz.questions %}
+    <!-- Filter bar -->
+    <div class="q-filter-bar" style="margin-bottom:16px">
+        <button class="q-filter-btn active" id="fAll" onclick="filterQ('all', this)">
+            {{ icon('list', 12) }} Hemmesi
+            <span style="background:var(--accent);color:white;border-radius:100px;padding:1px 7px;font-size:10px;margin-left:4px">{{ quiz.questions|length }}</span>
+        </button>
+        {% if mcq_list %}
+        <button class="q-filter-btn" id="fMcq" onclick="filterQ('mcq', this)">
+            {{ icon('check-square', 12) }} Test (MCQ)
+            <span style="background:var(--accent-soft);color:var(--accent);border-radius:100px;padding:1px 7px;font-size:10px;margin-left:4px">{{ mcq_list|length }}</span>
+        </button>
+        {% endif %}
+        {% if open_list %}
+        <button class="q-filter-btn" id="fOpen" onclick="filterQ('open', this)">
+            {{ icon('message-square', 12) }} Açyk
+            <span style="background:#fef3c7;color:#92400e;border-radius:100px;padding:1px 7px;font-size:10px;margin-left:4px">{{ open_list|length }}</span>
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- MCQ questions -->
+    {% if mcq_list %}
+    <div class="q-section" data-type="mcq">
+        <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:5px;padding:0 2px">
+            {{ icon('check-square', 12) }} Test soraglary (MCQ) — {{ mcq_list|length }} sany
+        </div>
+        {% for q in mcq_list %}
+        <div class="q-card" data-qtype="mcq" id="qcard_{{ q.id }}">
+            <div class="q-card-head">
+                <div class="q-num">
+                    {{ icon('hash', 11) }}
+                    MCQ #{{ loop.index }}
+                    &nbsp;·&nbsp; {{ icon('star', 11) }} {{ q.points }} bal
+                </div>
+                <div class="q-card-actions">
+                    <button type="button" class="btn btn-sm btn-secondary"
+                        onclick="toggleEditPanel({{ q.id }})" title="Üýtget">
+                        {{ icon('edit', 12) }} Üýtget
+                    </button>
+                    <form method="POST" onsubmit="return confirm('Soragy pozmagy tassyklaýarsyňyzmy?')" style="display:inline">
+                        <input type="hidden" name="action" value="delete_question">
+                        <input type="hidden" name="question_id" value="{{ q.id }}">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Poz">{{ icon('trash', 12) }}</button>
+                    </form>
+                </div>
+            </div>
+            <div class="q-text">{{ q.text }}</div>
+            <div class="options-grid">
+                {% for opt_key, opt_text in [('A', q.option_a), ('B', q.option_b), ('C', q.option_c), ('D', q.option_d)] %}
+                <div class="opt {% if opt_key == q.correct_answer %}correct{% endif %}">
+                    {% if opt_key == q.correct_answer %}{{ icon('check', 12) }}{% endif %}
+                    <span><strong>{{ opt_key }})</strong> {{ opt_text }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Inline edit panel -->
+            <div class="q-edit-panel" id="editPanel_{{ q.id }}">
+                <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:12px;display:flex;align-items:center;gap:6px">
+                    {{ icon('edit', 13) }} Soragyň mazmuny
+                </div>
+                <form method="POST" action="{{ url_for('teacher.edit_question', quiz_id=quiz.id, q_id=q.id) }}">
+                    <div class="form-group">
+                        <label class="form-label" style="font-size:11px">Sorag teksti *</label>
+                        <textarea name="text" class="form-control" rows="2" required>{{ q.text }}</textarea>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label" style="font-size:11px;color:var(--success)">A) Jogap</label>
+                            <input type="text" name="option_a" class="form-control" value="{{ q.option_a }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" style="font-size:11px">B) Jogap</label>
+                            <input type="text" name="option_b" class="form-control" value="{{ q.option_b }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" style="font-size:11px">C) Jogap</label>
+                            <input type="text" name="option_c" class="form-control" value="{{ q.option_c }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" style="font-size:11px">D) Jogap</label>
+                            <input type="text" name="option_d" class="form-control" value="{{ q.option_d }}" required>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label" style="font-size:11px">Dogry jogap *</label>
+                            <select name="correct_answer" class="form-control" required>
+                                {% for opt in ['A','B','C','D'] %}
+                                <option value="{{ opt }}" {% if q.correct_answer == opt %}selected{% endif %}>{{ opt }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" style="font-size:11px">Bal</label>
+                            <input type="number" name="points" class="form-control" value="{{ q.points }}" min="1" max="100">
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                        <button type="submit" class="btn btn-primary btn-sm">{{ icon('save', 13) }} Sakla</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleEditPanel({{ q.id }})">Ýap</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Separator between sections if both exist -->
+    {% if mcq_list and open_list %}
+    <div class="q-section-sep" style="height:1px;background:var(--border);margin:16px 0"></div>
+    {% endif %}
+
+    <!-- Open questions -->
+    {% if open_list %}
+    <div class="q-section" data-type="open">
+        <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:5px;padding:0 2px">
+            {{ icon('message-square', 12) }} Açyk soraglar — {{ open_list|length }} sany
+        </div>
+        {% for q in open_list %}
+        <div class="q-card q-open" data-qtype="open" id="qcard_{{ q.id }}">
+            <div class="q-card-head">
+                <div class="q-num" style="color:#92400e">
+                    {{ icon('message-square', 11) }}
+                    Açyk #{{ loop.index }}
+                    &nbsp;·&nbsp; {{ icon('star', 11) }} {{ q.points }} bal
+                </div>
+                <div class="q-card-actions">
+                    <button type="button" class="btn btn-sm btn-secondary"
+                        onclick="toggleEditPanel({{ q.id }})" title="Üýtget">
+                        {{ icon('edit', 12) }} Üýtget
+                    </button>
+                    <form method="POST" onsubmit="return confirm('Soragy pozmagy tassyklaýarsyňyzmy?')" style="display:inline">
+                        <input type="hidden" name="action" value="delete_question">
+                        <input type="hidden" name="question_id" value="{{ q.id }}">
+                        <button type="submit" class="btn btn-sm btn-danger" title="Poz">{{ icon('trash', 12) }}</button>
+                    </form>
+                </div>
+            </div>
+            <div class="q-text">{{ q.text }}</div>
+            <div style="font-size:12px;color:var(--text3);font-style:italic;display:flex;align-items:center;gap:5px">
+                {{ icon('info', 12) }} Talyp erkin tekst ýazýar — mugallym bahalandyrýar
+            </div>
+
+            <!-- Inline edit panel for open question -->
+            <div class="q-edit-panel" id="editPanel_{{ q.id }}">
+                <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:12px;display:flex;align-items:center;gap:6px">
+                    {{ icon('edit', 13) }} Soragyň mazmuny
+                </div>
+                <form method="POST" action="{{ url_for('teacher.edit_question', quiz_id=quiz.id, q_id=q.id) }}">
+                    <div class="form-group">
+                        <label class="form-label" style="font-size:11px">Sorag teksti *</label>
+                        <textarea name="text" class="form-control" rows="3" required>{{ q.text }}</textarea>
+                    </div>
+                    <div class="form-group" style="max-width:200px">
+                        <label class="form-label" style="font-size:11px">Bal</label>
+                        <input type="number" name="points" class="form-control" value="{{ q.points }}" min="1" max="100">
+                    </div>
+                    <div style="display:flex;gap:8px">
+                        <button type="submit" class="btn btn-primary btn-sm">{{ icon('save', 13) }} Sakla</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleEditPanel({{ q.id }})">Ýap</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">{{ icon('file-text', 24) }}</div>
+        <div class="empty-title">Sorag ýok</div>
+        <div class="empty-text">AI bilen döret ýa-da el bilen goş</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-box">
+        <div class="spinner"></div>
+        <div style="font-weight:700;font-size:15px;color:var(--ai)">AI soraglar döredýär...</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:5px">Biraz garaşyň</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Link copy ──────────────────────────────────────────────────────────── */
+function copyQuizLink(){
+    navigator.clipboard.writeText(document.getElementById('quizLinkText').textContent.trim())
+        .then(() => showToast('Talyp linki kopyalandy!'));
+}
+
+/* ── AI tabs ────────────────────────────────────────────────────────────── */
+function switchAiTab(name, el){
+    document.querySelectorAll('.ai-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.ai-tab-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('aiTab_' + name).classList.add('active');
+}
+
+/* ── Add question tabs ──────────────────────────────────────────────────── */
+function switchAddTab(name, el){
+    document.querySelectorAll('.add-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.add-tab-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('addTab_' + name).classList.add('active');
+}
+
+/* ── Question filter ────────────────────────────────────────────────────── */
+function filterQ(type, btn){
+    // Update button states
+    document.querySelectorAll('.q-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    // Show/hide sections
+    const sections = document.querySelectorAll('.q-section');
+    const sep = document.querySelector('.q-section-sep');
+
+    sections.forEach(sec => {
+        if (type === 'all' || sec.dataset.type === type) {
+            sec.style.display = '';
+        } else {
+            sec.style.display = 'none';
+        }
+    });
+
+    if (sep) {
+        sep.style.display = type === 'all' ? '' : 'none';
+    }
+}
+
+/* ── Inline edit panel ──────────────────────────────────────────────────── */
+function toggleEditPanel(qId){
+    const panel = document.getElementById('editPanel_' + qId);
+    const isOpen = panel.classList.contains('open');
+    // Close all open panels first
+    document.querySelectorAll('.q-edit-panel.open').forEach(p => p.classList.remove('open'));
+    if (!isOpen) {
+        panel.classList.add('open');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+}
+
+/* ── AI result display ──────────────────────────────────────────────────── */
+function showAiResult(success, msg){
+    const d = document.getElementById('aiResult');
+    d.style.display = 'block';
+    d.style.color = success ? 'var(--success)' : 'var(--danger)';
+    d.innerHTML = (success ? '✓ ' : '✗ ') + msg;
+    if (success) setTimeout(() => location.reload(), 1200);
+}
+
+function setLoading(on, btnId){
+    document.getElementById('loadingOverlay').classList.toggle('show', on);
+    const btn = document.getElementById(btnId);
+    if (btn) btn.disabled = on;
+}
+
+/* ── AI generate from topic ─────────────────────────────────────────────── */
+async function generateWithAI(){
+    const topic = document.getElementById('aiTopic').value.trim();
+    if (!topic){ alert('Tema girizmeli!'); return; }
+    setLoading(true, 'aiBtn');
+    try {
+        const res = await fetch('{{ url_for("teacher.ai_generate", quiz_id=quiz.id) }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                topic,
+                num_questions: parseInt(document.getElementById('aiNumQ').value),
+                difficulty: document.getElementById('aiDifficulty').value,
+                language: document.getElementById('aiLanguage').value
+            })
+        });
+        const data = await res.json();
+        showAiResult(data.success, data.success ? data.added + ' sorag üstünlikli goşuldy!' : data.error);
+    } catch(e) {
+        showAiResult(false, 'Bağlanyş ýalňyşlygy');
+    } finally {
+        setLoading(false, 'aiBtn');
+    }
+}
+
+/* ── File selected indicator ────────────────────────────────────────────── */
+function onFileSelected(input){
+    const name = input.files[0]?.name || '';
+    if (name) {
+        document.getElementById('fileDropText').innerHTML =
+            '<div style="font-size:20px;margin-bottom:4px">✅</div>' +
+            '<div style="font-size:13px;font-weight:600;color:var(--success)">' + name + '</div>';
+    }
+}
+
+const drop = document.getElementById('fileDrop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('dragover'); });
+
+/* ── AI generate from file ──────────────────────────────────────────────── */
+async function generateFromFile(){
+    const fileInput = document.getElementById('contentFile');
+    const textContent = document.getElementById('contentText').value.trim();
+    if (!fileInput.files[0] && !textContent){ alert('Faýl ýükle ýa-da tekst giriziň!'); return; }
+    setLoading(true, 'fileAiBtn');
+
+    const formData = new FormData();
+    if (fileInput.files[0]) formData.append('content_file', fileInput.files[0]);
+    if (textContent) formData.append('content_text', textContent);
+    formData.append('num_questions', document.getElementById('fileNumQ').value);
+    formData.append('difficulty', document.getElementById('fileDifficulty').value);
+    formData.append('language', document.getElementById('fileLanguage').value);
+
+    try {
+        const res = await fetch('{{ url_for("teacher.ai_generate_from_file", quiz_id=quiz.id) }}', {
+            method: 'POST', body: formData
+        });
+        const data = await res.json();
+        showAiResult(data.success, data.success ? data.added + ' sorag üstünlikli goşuldy!' : data.error);
+    } catch(e) {
+        showAiResult(false, 'Bağlanyş ýalňyşlygy');
+    } finally {
+        setLoading(false, 'fileAiBtn');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Quiz Üýtget — {{ quiz.title }}{% endblock %}
+{% block page_title %}✏️ Quiz Üýtget{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('teacher.add_questions', quiz_id=quiz.id) }}" class="btn btn-secondary">← Yza</a>
+{% endblock %}
+{% block content %}
+<div style="max-width:560px;">
+    <div class="card">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">Quiz ady *</label>
+                <input type="text" name="title" class="form-control" value="{{ quiz.title }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tema *</label>
+                <select name="topic_id" class="form-control" required>
+                    {% for t in topics %}
+                    <option value="{{ t.id }}" {% if t.id == quiz.topic_id %}selected{% endif %}>{{ t.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Wagt çägi (minut)</label>
+                    <input type="number" name="time_limit" class="form-control" value="{{ quiz.time_limit }}" min="5" max="180">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sorag sany (0 = ählisi)</label>
+                    <input type="number" name="question_count" class="form-control"
+                        value="{{ quiz.question_count or 0 }}" min="0">
+                    <div style="font-size:11px;color:var(--text3);margin-top:4px;">
+                        Jemi {{ quiz.questions|length }} sorag bar
+                    </div>
+                </div>
+            </div>
+            <hr class="divider">
+            <div style="margin-bottom:16px;">
+                <div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">🔀 Shuffle sazlamalary</div>
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:10px;">
+                    <input type="checkbox" name="shuffle_questions" {% if quiz.shuffle_questions %}checked{% endif %}
+                        style="width:16px;height:16px;accent-color:var(--accent);">
+                    <div>
+                        <div style="font-size:14px;font-weight:500;">Soraglary garalt</div>
+                        <div style="font-size:12px;color:var(--text3);">Her talyba dürli tertipde sorag beriň</div>
+                    </div>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                    <input type="checkbox" name="shuffle_options" {% if quiz.shuffle_options %}checked{% endif %}
+                        style="width:16px;height:16px;accent-color:var(--accent);">
+                    <div>
+                        <div style="font-size:14px;font-weight:500;">Jogap wariantlaryny garalt</div>
+                        <div style="font-size:12px;color:var(--text3);">A/B/C/D tertibini hem garalt</div>
+                    </div>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg" style="width:100%">💾 Üýtgeşmeleri sakla</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Linkler — {{ quiz.title }}{% endblock %}
+{% block page_title %}{{ icon('link', 18) }} {{ quiz.title }} — Paylaşyk linkleri{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('teacher.add_questions', quiz_id=quiz.id) }}" class="btn btn-secondary">{{ icon('arrow-left', 14) }} Yza</a>
+<a href="{{ url_for('teacher.quiz_results', quiz_id=quiz.id) }}" class="btn btn-secondary">{{ icon('bar-chart', 14) }} Netijeler</a>
+{% endblock %}
+{% block extra_head %}
+<style>
+.link-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px;position:relative}
+.link-card.inactive{opacity:.6;border-style:dashed}
+.link-url{font-family:monospace;font-size:12px;color:var(--accent);background:var(--accent-soft);padding:6px 10px;border-radius:7px;word-break:break-all;margin:10px 0}
+.type-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:700}
+.type-all{background:#ede9fe;color:#7c3aed}
+.type-mcq{background:var(--accent-soft);color:var(--accent)}
+.type-open{background:#fef3c7;color:#92400e}
+.info-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 9px;font-size:11px;color:var(--text2)}
+.create-form{background:var(--surface2);border:1.5px dashed var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+.toggle-switch{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:500}
+.toggle-switch input{display:none}
+.toggle-track{width:36px;height:20px;background:var(--border);border-radius:100px;transition:background .2s;flex-shrink:0;position:relative}
+.toggle-switch input:checked + .toggle-track{background:var(--accent)}
+.toggle-track::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:white;transition:transform .2s}
+.toggle-switch input:checked + .toggle-track::after{transform:translateX(16px)}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- Sorag sany info -->
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+    <div style="background:var(--accent-soft);border:1px solid #93c5fd;border-radius:10px;padding:10px 16px;display:flex;align-items:center;gap:8px">
+        {{ icon('check-square', 15) }}
+        <span style="font-size:13px;font-weight:600;color:var(--accent)">{{ mcq_count }} MCQ sorag</span>
+    </div>
+    <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:10px 16px;display:flex;align-items:center;gap:8px">
+        {{ icon('message-square', 15) }}
+        <span style="font-size:13px;font-weight:600;color:#92400e">{{ open_count }} Açyk sorag</span>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;display:flex;align-items:center;gap:8px">
+        {{ icon('list', 15) }}
+        <span style="font-size:13px;font-weight:600">Jemi {{ mcq_count + open_count }} sorag</span>
+    </div>
+</div>
+
+<!-- Create new link -->
+<div class="create-form">
+    <div style="font-size:13px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:7px;color:var(--text)">
+        {{ icon('plus-circle', 16) }} Täze link döret
+    </div>
+    <form method="POST">
+        <div class="grid-2" style="gap:14px;margin-bottom:14px">
+            <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">{{ icon('tag', 11) }} At/bellik (hökmany däl)</label>
+                <input type="text" name="label" class="form-control" placeholder="Mysal: 1-nji topar, Synag, ...">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">{{ icon('filter', 11) }} Sorag görnüşi</label>
+                <select name="question_type_filter" class="form-control" id="qTypeSelect" onchange="updateCountHint()">
+                    <option value="all">Ählisi (MCQ + Açyk)</option>
+                    <option value="mcq">Diňe MCQ (test)</option>
+                    <option value="open">Diňe Açyk soraglar</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">{{ icon('hash', 11) }} Sorag sany (0 = hemmesi)</label>
+                <input type="number" name="question_count" id="qCountInput" class="form-control" value="0" min="0">
+                <div style="font-size:11px;color:var(--text3);margin-top:4px" id="countHint">0 = ähli soraglar</div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;display:flex;flex-direction:column;gap:10px;justify-content:flex-end">
+                <label class="toggle-switch">
+                    <input type="checkbox" name="shuffle_questions" checked>
+                    <div class="toggle-track"></div>
+                    Soraglary garalt (random)
+                </label>
+                <label class="toggle-switch">
+                    <input type="checkbox" name="shuffle_options" checked>
+                    <div class="toggle-track"></div>
+                    Wariantlary garalt (A/B/C/D)
+                </label>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">{{ icon('link', 14) }} Link döret</button>
+    </form>
+</div>
+
+<!-- Existing links -->
+{% if links %}
+<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px">
+    {{ icon('list', 12) }} Bar linkler ({{ links|length }})
+</div>
+{% for lnk in links %}
+<div class="link-card {% if not lnk.is_active %}inactive{% endif %}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:0">
+            <!-- Header row -->
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                {% if lnk.label %}
+                <span style="font-weight:700;font-size:14px">{{ lnk.label }}</span>
+                {% else %}
+                <span style="font-weight:700;font-size:14px;color:var(--text3)">Atsyz link</span>
+                {% endif %}
+                {% if lnk.question_type_filter == 'all' %}
+                <span class="type-badge type-all">{{ icon('layers', 10) }} Hemmesi</span>
+                {% elif lnk.question_type_filter == 'mcq' %}
+                <span class="type-badge type-mcq">{{ icon('check-square', 10) }} MCQ</span>
+                {% else %}
+                <span class="type-badge type-open">{{ icon('message-square', 10) }} Açyk</span>
+                {% endif %}
+                {% if lnk.is_active %}
+                <span class="badge badge-success" style="font-size:10px">{{ icon('check', 9) }} Işjeň</span>
+                {% else %}
+                <span class="badge badge-danger" style="font-size:10px">{{ icon('x', 9) }} Ýapyk</span>
+                {% endif %}
+            </div>
+
+            <!-- URL box -->
+            <div class="link-url" id="url_{{ lnk.id }}">{{ request.host_url }}quiz/l/{{ lnk.token }}</div>
+
+            <!-- Chips -->
+            <div class="info-chips">
+                <span class="chip">
+                    {{ icon('hash', 11) }}
+                    {% if lnk.question_count %}{{ lnk.question_count }} sorag{% else %}Ähli soraglar{% endif %}
+                </span>
+                <span class="chip">{{ icon('shuffle', 11) }} {% if lnk.shuffle_questions %}Garalt{% else %}Tertipli{% endif %}</span>
+                <span class="chip">{{ icon('grid', 11) }} {% if lnk.shuffle_options %}Wariant garalt{% else %}Wariant tertipli{% endif %}</span>
+                <span class="chip">{{ icon('calendar', 11) }} {{ lnk.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+            <button class="btn btn-sm btn-primary" onclick="copyUrl('url_{{ lnk.id }}')">{{ icon('copy', 13) }} Kopy</button>
+            <button class="btn btn-sm btn-secondary" id="toggleBtn_{{ lnk.id }}"
+                onclick="toggleLink({{ lnk.id }}, this)">
+                {% if lnk.is_active %}{{ icon('eye-off', 13) }} Ýap{% else %}{{ icon('eye', 13) }} Aç{% endif %}
+            </button>
+            <form method="POST" action="{{ url_for('teacher.delete_link', link_id=lnk.id) }}"
+                onsubmit="return confirm('Bu linki pozmagy tassyklaýarsyňyzmy?')">
+                <button type="submit" class="btn btn-sm btn-danger">{{ icon('trash', 13) }}</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+    <div class="empty-icon">{{ icon('link', 24) }}</div>
+    <div class="empty-title">Link ýok</div>
+    <div class="empty-text">Ýokardaky formadan täze link döret</div>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+const mcqCount = {{ mcq_count }};
+const openCount = {{ open_count }};
+
+function updateCountHint() {
+    const type = document.getElementById('qTypeSelect').value;
+    const total = type === 'mcq' ? mcqCount : type === 'open' ? openCount : mcqCount + openCount;
+    document.getElementById('qCountInput').max = total;
+    document.getElementById('countHint').textContent =
+        `0 = ähli soraglar (häzir ${total} sany ${type === 'all' ? 'sorag' : type === 'mcq' ? 'MCQ' : 'açyk sorag'})`;
+}
+updateCountHint();
+
+function copyUrl(elId) {
+    const text = document.getElementById(elId).textContent.trim();
+    navigator.clipboard.writeText(text).then(() => showToast('Link kopyalandy!'));
+}
+
+function toggleLink(linkId, btn) {
+    fetch(`/teacher/links/${linkId}/toggle`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => location.reload());
+}
+</script>
+{% endblock %}
